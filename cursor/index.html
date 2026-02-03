@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Football Stadiums of the World</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Segoe UI', system-ui, sans-serif; }
+    #map { height: 100vh; width: 100%; }
+    .leaflet-popup-content-wrapper {
+      border-radius: 8px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+    }
+    .stadium-popup { padding: 4px; min-width: 180px; }
+    .stadium-popup h3 { font-size: 14px; margin-bottom: 6px; color: #1a1a1a; }
+    .stadium-popup p { font-size: 12px; color: #555; margin: 2px 0; }
+    #loading {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: white;
+      padding: 20px 40px;
+      border-radius: 8px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+      z-index: 9999;
+      font-size: 16px;
+    }
+  </style>
+</head>
+<body>
+  <div id="loading">Loading stadiums...</div>
+  <div id="map"></div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    const map = L.map('map').setView([20, 0], 2);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '© OpenStreetMap'
+    }).addTo(map);
+
+    const STADIUM_ICON = L.divIcon({
+      className: 'stadium-marker',
+      html: '<div style="background:#22c55e;width:10px;height:10px;border-radius:50%;border:2px solid white;box-shadow:0 1px 3px rgba(0,0,0,0.3)"></div>',
+      iconSize: [14, 14],
+      iconAnchor: [7, 7]
+    });
+
+    fetch('https://raw.githubusercontent.com/sorrentmutie/WorldSoccerStadiums/master/SoccerStadiums.json')
+      .then(r => r.json())
+      .then(stadiums => {
+        document.getElementById('loading').style.display = 'none';
+        let count = 0;
+        stadiums.forEach(s => {
+          const lat = parseFloat(s.Latitude);
+          const lng = parseFloat(s.Longitude);
+          if (lat && lng && lat !== 0 && lng !== 0) {
+            const cap = s.Capacity ? s.Capacity.toLocaleString() : 'N/A';
+            L.marker([lat, lng], { icon: STADIUM_ICON })
+              .bindPopup(`<div class="stadium-popup"><h3>${s.Name || 'Stadium'}</h3><p>${s.Town || ''}, ${s.Nation || ''}</p><p>Capacity: ${cap}</p></div>`)
+              .addTo(map);
+            count++;
+          }
+        });
+        console.log(`Loaded ${count} stadiums`);
+      })
+      .catch(err => {
+        document.getElementById('loading').textContent = 'Could not load stadium data. Using sample data...';
+        loadSampleData();
+      });
+
+    function loadSampleData() {
+      const sample = [
+        { Name: 'Wembley Stadium', Town: 'London', Nation: 'England', Latitude: 51.556, Longitude: -0.279, Capacity: 90000 },
+        { Name: 'Camp Nou', Town: 'Barcelona', Nation: 'Spain', Latitude: 41.381, Longitude: 2.123, Capacity: 99354 },
+        { Name: 'Maracanã', Town: 'Rio de Janeiro', Nation: 'Brazil', Latitude: -22.912, Longitude: -43.230, Capacity: 78838 },
+        { Name: 'Allianz Arena', Town: 'Munich', Nation: 'Germany', Latitude: 48.219, Longitude: 11.624, Capacity: 75000 },
+        { Name: 'San Siro', Town: 'Milan', Nation: 'Italy', Latitude: 45.478, Longitude: 9.124, Capacity: 80018 },
+        { Name: 'Santiago Bernabéu', Town: 'Madrid', Nation: 'Spain', Latitude: 40.453, Longitude: -3.688, Capacity: 81044 },
+        { Name: 'Stade de France', Town: 'Saint-Denis', Nation: 'France', Latitude: 48.924, Longitude: 2.360, Capacity: 81338 },
+        { Name: 'Lusail Stadium', Town: 'Lusail', Nation: 'Qatar', Latitude: 25.421, Longitude: 51.491, Capacity: 88966 },
+      ];
+      document.getElementById('loading').style.display = 'none';
+      sample.forEach(s => {
+        const cap = s.Capacity ? s.Capacity.toLocaleString() : 'N/A';
+        L.marker([s.Latitude, s.Longitude], { icon: STADIUM_ICON })
+          .bindPopup(`<div class="stadium-popup"><h3>${s.Name}</h3><p>${s.Town}, ${s.Nation}</p><p>Capacity: ${cap}</p></div>`)
+          .addTo(map);
+      });
+    }
+  </script>
+</body>
+</html>
